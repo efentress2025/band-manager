@@ -58,15 +58,32 @@ function SongsPage() {
   function editSong(id: number) {
     const newTitle = prompt("Enter a new song title:");
 
-    if (!newTitle) {
-      return;
-    }
+    if (!newTitle || !newTitle.trim()) return;
 
-    setSongs((currentSongs) =>
-      currentSongs.map((song) =>
-        song.id === id ? { ...song, title: newTitle } : song,
-      ),
-    );
+    fetch(`http://localhost:3000/songs/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        title: newTitle,
+      }),
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Failed to update song");
+        }
+
+        return response.json();
+      })
+      .then((updatedSong: Song) => {
+        setSongs((currentSongs) =>
+          currentSongs.map((song) => (song.id === id ? updatedSong : song)),
+        );
+      })
+      .catch((error) => {
+        console.error("Error updating song:", error);
+      });
   }
 
   return (

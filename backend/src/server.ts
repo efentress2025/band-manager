@@ -58,6 +58,26 @@ app.delete("/songs/:id", (req, res) => {
   res.status(204).send();
 });
 
+app.patch("/songs/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  const song = songs.find((song) => song.id === id);
+
+  if (!song) {
+    return res.status(404).json({ message: "Song not found" });
+  }
+
+  const { title } = req.body;
+
+  if (typeof title !== "string" || !title.trim()) {
+    return res.status(400).json({ message: "Invalid song title" });
+  }
+
+  song.title = title.trim();
+
+  res.json(song);
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
