@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import pool from "./db";
 
 const app = express();
 
@@ -29,8 +30,18 @@ app.get("/", (req, res) => {
   res.send("Band Manager API is running!");
 });
 
-app.get("/songs", (req, res) => {
-  res.json(songs);
+app.get("/songs", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT * FROM songs");
+
+    res.json(result.rows);
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      message: "Failed to retrieve songs",
+    });
+  }
 });
 
 app.post("/songs", (req, res) => {
