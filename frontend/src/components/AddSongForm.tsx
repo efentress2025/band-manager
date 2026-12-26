@@ -13,10 +13,10 @@ function AddSongForm({ addSong }: AddSongFormProps) {
 
   function handleAddSong() {
     addSong({
-        title,
-        status,
-        key,
-        bpm,
+      title,
+      status,
+      key: key.trim() || null,
+      bpm: bpm === "" ? null : Number(bpm),
     });
 
     setTitle("");
@@ -58,9 +58,7 @@ function AddSongForm({ addSong }: AddSongFormProps) {
         onChange={(event) => setBpm(event.target.value)}
       />
 
-      <button onClick={handleAddSong}>
-        Add Song
-      </button>
+      <button onClick={handleAddSong}>Add Song</button>
     </div>
   );
 }

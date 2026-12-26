@@ -44,15 +44,25 @@ app.get("/songs", async (req, res) => {
   }
 });
 
-app.post("/songs", (req, res) => {
-  const newSong = {
-    id: Date.now(),
-    ...req.body,
-  };
+app.post("/songs", async (req, res) => {
+  try {
+    const { title, status, key, bpm } = req.body;
 
-  songs.push(newSong);
+    const result = await pool.query(
+      `INSERT INTO songs (title, status, key, bpm)
+       VALUES ($1, $2, $3, $4)
+       RETURNING *`,
+      [title, status, key, bpm === "" ? null : bpm],
+    );
 
-  res.status(201).json(newSong);
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      message: "Failed to create song",
+    });
+  }
 });
 
 app.delete("/songs/:id", (req, res) => {
