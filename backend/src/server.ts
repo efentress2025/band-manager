@@ -9,23 +9,6 @@ app.use(express.json());
 
 const PORT = 3000;
 
-const songs = [
-  {
-    id: 1,
-    title: "Corset",
-    status: "Finished",
-    key: "Em",
-    bpm: "120",
-  },
-  {
-    id: 2,
-    title: "Surfeit",
-    status: "Writing",
-    key: "E",
-    bpm: "140",
-  },
-];
-
 app.get("/", (req, res) => {
   res.send("Band Manager API is running!");
 });
@@ -46,13 +29,45 @@ app.get("/songs", async (req, res) => {
 
 app.post("/songs", async (req, res) => {
   try {
-    const { title, status, key, bpm } = req.body;
+    const { title, status, key = null, bpm = null } = req.body ?? {};
+
+    if (
+      typeof title !== "string" ||
+      !title.trim() ||
+      title.trim().length > 255
+    ) {
+      return res.status(400).json({
+        message: "Invalid song title",
+      });
+    }
+
+    if (
+      typeof status !== "string" ||
+      !status.trim() ||
+      status.trim().length > 50
+    ) {
+      return res.status(400).json({
+        message: "Invalid song status",
+      });
+    }
+
+    if (key !== null && (typeof key !== "string" || key.trim().length > 20)) {
+      return res.status(400).json({
+        message: "Invalid musical key",
+      });
+    }
+
+    if (bpm !== null && (!Number.isInteger(bpm) || bpm < 1 || bpm > 400)) {
+      return res.status(400).json({
+        message: "Invalid BPM",
+      });
+    }
 
     const result = await pool.query(
       `INSERT INTO songs (title, status, key, bpm)
        VALUES ($1, $2, $3, $4)
        RETURNING *`,
-      [title, status, key, bpm === "" ? null : bpm],
+      [title.trim(), status.trim(), key?.trim() || null, bpm],
     );
 
     res.status(201).json(result.rows[0]);
@@ -68,6 +83,12 @@ app.post("/songs", async (req, res) => {
 app.delete("/songs/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+      return res.status(400).json({
+        message: "Invalid song ID",
+      });
+    }
 
     const result = await pool.query("DELETE FROM songs WHERE id = $1", [id]);
 
@@ -90,9 +111,19 @@ app.delete("/songs/:id", async (req, res) => {
 app.patch("/songs/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+      return res.status(400).json({
+        message: "Invalid song ID",
+      });
+    }
+
     const { title } = req.body;
 
-    if (typeof title !== "string" || !title.trim()) {
+    if (
+      typeof title !== "string" ||
+      !title.trim() ||
+      title.trim().length > 255
+    ) {
       return res.status(400).json({
         message: "Invalid song title",
       });
