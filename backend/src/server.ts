@@ -65,18 +65,26 @@ app.post("/songs", async (req, res) => {
   }
 });
 
-app.delete("/songs/:id", (req, res) => {
-  const id = Number(req.params.id);
+app.delete("/songs/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
 
-  const songIndex = songs.findIndex((song) => song.id === id);
+    const result = await pool.query("DELETE FROM songs WHERE id = $1", [id]);
 
-  if (songIndex === -1) {
-    return res.status(404).json({ message: "Song not found" });
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        message: "Song not found",
+      });
+    }
+
+    res.status(204).send();
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      message: "Failed to delete song",
+    });
   }
-
-  songs.splice(songIndex, 1);
-
-  res.status(204).send();
 });
 
 app.patch("/songs/:id", (req, res) => {
