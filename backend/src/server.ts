@@ -87,24 +87,39 @@ app.delete("/songs/:id", async (req, res) => {
   }
 });
 
-app.patch("/songs/:id", (req, res) => {
-  const id = Number(req.params.id);
+app.patch("/songs/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const { title } = req.body;
 
-  const song = songs.find((song) => song.id === id);
+    if (typeof title !== "string" || !title.trim()) {
+      return res.status(400).json({
+        message: "Invalid song title",
+      });
+    }
 
-  if (!song) {
-    return res.status(404).json({ message: "Song not found" });
+    const result = await pool.query(
+      `UPDATE songs
+       SET title = $1
+       WHERE id = $2
+       RETURNING *`,
+      [title.trim(), id],
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        message: "Song not found",
+      });
+    }
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      message: "Failed to update song",
+    });
   }
-
-  const { title } = req.body;
-
-  if (typeof title !== "string" || !title.trim()) {
-    return res.status(400).json({ message: "Invalid song title" });
-  }
-
-  song.title = title.trim();
-
-  res.json(song);
 });
 
 app.listen(PORT, () => {
